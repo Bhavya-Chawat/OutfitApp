@@ -10,6 +10,7 @@ import com.chawat.outfit.feature.scanner.ScanCardScreen
 import com.chawat.outfit.feature.scanner.ReviewCardScreen
 import com.chawat.outfit.ui.screens.detail.DetailScreen
 import com.chawat.outfit.feature.settings.SettingsScreen
+import com.chawat.outfit.feature.settings.GuideScreen
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -28,6 +29,7 @@ sealed class Screen(val route: String) {
         fun createRoute(storeId: Int) = "detail/$storeId"
     }
     object Settings : Screen("settings")
+    object Guide : Screen("guide")
 }
 
 @Composable
@@ -105,6 +107,12 @@ fun AppNavigation(
         }
         composable(Screen.Settings.route) {
             SettingsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToGuide = { navController.navigate(Screen.Guide.route) }
+            )
+        }
+        composable(Screen.Guide.route) {
+            GuideScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

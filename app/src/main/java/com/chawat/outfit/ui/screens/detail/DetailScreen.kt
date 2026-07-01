@@ -51,6 +51,7 @@ fun DetailScreen(
     
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showExportMenu by remember { mutableStateOf(false) }
+    var exportFormatToRename by remember { mutableStateOf<String?>(null) }
 
     fun shareExportFile(file: java.io.File, mimeType: String) {
         val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
@@ -65,6 +66,18 @@ fun DetailScreen(
     val data = storeWithContacts ?: return
     val store = data.store
     val contacts = data.contacts
+    
+    if (exportFormatToRename != null) {
+        com.chawat.outfit.ui.components.ExportRenameDialog(
+            format = exportFormatToRename!!,
+            onConfirm = { customName ->
+                val file = com.chawat.outfit.util.export.ExportManager.exportToPdf(context, data, customName)
+                shareExportFile(file, "application/pdf")
+                exportFormatToRename = null
+            },
+            onDismiss = { exportFormatToRename = null }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -88,8 +101,7 @@ fun DetailScreen(
                                 text = { Text("Export as PDF Card") },
                                 onClick = {
                                     showExportMenu = false
-                                    val file = com.chawat.outfit.util.export.ExportManager.exportToPdf(context, data)
-                                    shareExportFile(file, "application/pdf")
+                                    exportFormatToRename = "PDF Card"
                                 }
                             )
                             DropdownMenuItem(

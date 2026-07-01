@@ -12,6 +12,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -31,7 +36,8 @@ import kotlin.system.exitProcess
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToGuide: () -> Unit
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -52,9 +58,13 @@ fun SettingsScreen(
     
     var passwordVisible by remember { mutableStateOf(false) }
     var showRestoreWarning by remember { mutableStateOf(false) }
+    var exportFormatToRename by remember { mutableStateOf<String?>(null) }
 
     var dialogMessage by remember { mutableStateOf<String?>(null) }
     var dialogTitle by remember { mutableStateOf<String?>(null) }
+    
+    var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showTermsDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(testResult) {
         testResult?.let {
@@ -95,6 +105,35 @@ fun SettingsScreen(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(intent, "Share Export File"))
+    }
+    
+    if (exportFormatToRename != null) {
+        com.chawat.outfit.ui.components.ExportRenameDialog(
+            format = exportFormatToRename!!,
+            onConfirm = { customName ->
+                viewModel.fetchAllStores { stores ->
+                    val file = when(exportFormatToRename) {
+                        "CSV" -> ExportManager.exportToCsv(context, stores, customName)
+                        "Excel" -> ExportManager.exportToExcel(context, stores, customName)
+                        "JSON" -> ExportManager.exportToJson(context, stores, customName)
+                        "PDF Table" -> ExportManager.exportListToPdf(context, stores, customName)
+                        else -> null
+                    }
+                    file?.let {
+                        val mime = when(exportFormatToRename) {
+                            "CSV" -> "text/csv"
+                            "Excel" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            "JSON" -> "application/json"
+                            "PDF Table" -> "application/pdf"
+                            else -> "*/*"
+                        }
+                        shareExportFile(it, mime)
+                    }
+                }
+                exportFormatToRename = null
+            },
+            onDismiss = { exportFormatToRename = null }
+        )
     }
 
     Scaffold(
@@ -208,35 +247,13 @@ fun SettingsScreen(
             
             Text("Export Entire Database", style = MaterialTheme.typography.titleLarge)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { 
-                    viewModel.fetchAllStores { stores -> 
-                        val file = ExportManager.exportToCsv(context, stores)
-                        shareExportFile(file, "text/csv")
-                    }
-                }, modifier = Modifier.weight(1f)) { Text("CSV") }
-                
-                OutlinedButton(onClick = { 
-                    viewModel.fetchAllStores { stores -> 
-                        val file = ExportManager.exportToExcel(context, stores)
-                        shareExportFile(file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                    }
-                }, modifier = Modifier.weight(1f)) { Text("Excel") }
+                OutlinedButton(onClick = { exportFormatToRename = "CSV" }, modifier = Modifier.weight(1f)) { Text("CSV") }
+                OutlinedButton(onClick = { exportFormatToRename = "Excel" }, modifier = Modifier.weight(1f)) { Text("Excel") }
             }
             Spacer(modifier = Modifier.height(4.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { 
-                    viewModel.fetchAllStores { stores -> 
-                        val file = ExportManager.exportToJson(context, stores)
-                        shareExportFile(file, "application/json")
-                    }
-                }, modifier = Modifier.weight(1f)) { Text("JSON") }
-                
-                OutlinedButton(onClick = { 
-                    viewModel.fetchAllStores { stores -> 
-                        val file = ExportManager.exportListToPdf(context, stores)
-                        shareExportFile(file, "application/pdf")
-                    }
-                }, modifier = Modifier.weight(1f)) { Text("PDF Table") }
+                OutlinedButton(onClick = { exportFormatToRename = "JSON" }, modifier = Modifier.weight(1f)) { Text("JSON") }
+                OutlinedButton(onClick = { exportFormatToRename = "PDF Table" }, modifier = Modifier.weight(1f)) { Text("PDF Table") }
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -261,12 +278,30 @@ fun SettingsScreen(
             
             Text("About", style = MaterialTheme.typography.titleLarge)
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("App: OUTFIT", style = MaterialTheme.typography.bodyLarge)
-                    Text("Developer: Bhavya Chawat", style = MaterialTheme.typography.bodyLarge)
-                    Text("Owned by: Rajesh Chawat", style = MaterialTheme.typography.bodyLarge)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Version: ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+                Column {
+                    ListItem(
+                        headlineContent = { Text("App: Outfit Data", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
+                        supportingContent = { Text("Developer: Bhavya Chawat") }
+                    )
+                    HorizontalDivider()
+                    ListItem(
+                        headlineContent = { Text("How to Use Guide") },
+                        leadingContent = { Icon(Icons.Filled.MenuBook, contentDescription = null) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                        modifier = Modifier.clickable { onNavigateToGuide() }
+                    )
+                    HorizontalDivider()
+                    ListItem(
+                        headlineContent = { Text("Privacy Policy") },
+                        leadingContent = { Icon(Icons.Filled.PrivacyTip, contentDescription = null) },
+                        modifier = Modifier.clickable { showPrivacyDialog = true }
+                    )
+                    HorizontalDivider()
+                    ListItem(
+                        headlineContent = { Text("Terms & Conditions") },
+                        leadingContent = { Icon(Icons.Filled.Gavel, contentDescription = null) },
+                        modifier = Modifier.clickable { showTermsDialog = true }
+                    )
                 }
             }
         }
@@ -297,6 +332,32 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = { dialogMessage = null }) { Text("OK") }
             }
+        )
+    }
+
+    if (showPrivacyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyDialog = false },
+            title = { Text("Privacy Policy") },
+            text = { 
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Last Updated: 2026-07-02\n\nOutfit Data is a privacy-first application designed to protect your sensitive information.\n\n1. Data Collection & Storage\nWe do not collect, transmit, or store your personal data on external databases. All saved shop details, backup files, and configurations are stored exclusively on your device's local storage.\n\n2. Image Processing & AI Services\nWhen you scan a visiting card or banner, the image is processed 100% locally on your device using Google ML Kit. The image is never sent to any external server. Only the raw, extracted text is securely transmitted over the internet to Groq's AI API to format the text into Name, GST, Address, etc. Please review Groq's privacy policy regarding their handling of this text data.\n\n3. Internet Requirement\nWhile your database and image processing are completely offline, the app requires an active internet connection to communicate with the Groq AI API for text structuring.\n\n4. Your Rights\nYou have full control over your data. You can delete individual entries or clear all app data at any time through your Android settings.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPrivacyDialog = false }) { Text("Close") } }
+        )
+    }
+
+    if (showTermsDialog) {
+        AlertDialog(
+            onDismissRequest = { showTermsDialog = false },
+            title = { Text("Terms & Conditions") },
+            text = { 
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Welcome to Outfit Data.\n\n1. Usage & Accuracy\nBy using this application, you agree to use it responsibly. The AI text extraction is provided 'as is' and may contain errors, typos, or hallucinations. You are responsible for verifying all extracted data (especially GSTINs and Phone Numbers) before saving or relying on it.\n\n2. API Key Management\nYou are responsible for providing your own Groq API key. You are solely responsible for managing its usage limits, security, and any associated costs from Groq.\n\n3. Internet Connectivity\nThe app stores data offline, but relies on an internet connection to send extracted text to Groq's AI. The AI features will not function without internet access.\n\n4. Liability\nThe developer (Bhavya Chawat) provides this tool without warranty and is not liable for any data loss, business interruptions, API costs, or inaccurate information generated by the AI.\n\n5. Intellectual Property\nThe app's design, UI, and code remain the intellectual property of the developer.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { showTermsDialog = false }) { Text("Close") } }
         )
     }
 }

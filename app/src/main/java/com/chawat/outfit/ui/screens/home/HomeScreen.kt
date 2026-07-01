@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import java.io.File
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.StarOutline
@@ -54,8 +55,9 @@ fun HomeScreen(
     var showFilterSheet by remember { mutableStateOf(false) }
     var showSortSheet by remember { mutableStateOf(false) }
     var showExportMenu by remember { mutableStateOf(false) }
+    var exportFormatToRename by remember { mutableStateOf<String?>(null) }
 
-    fun shareExportFile(file: java.io.File, mimeType: String) {
+    fun shareExportFile(file: File, mimeType: String) {
         val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             type = mimeType
@@ -85,32 +87,28 @@ fun HomeScreen(
                                     text = { Text("Export list as CSV") },
                                     onClick = {
                                         showExportMenu = false
-                                        val file = com.chawat.outfit.util.export.ExportManager.exportToCsv(context, stores)
-                                        shareExportFile(file, "text/csv")
+                                        exportFormatToRename = "CSV"
                                     }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Export list as Excel") },
                                     onClick = {
                                         showExportMenu = false
-                                        val file = com.chawat.outfit.util.export.ExportManager.exportToExcel(context, stores)
-                                        shareExportFile(file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                                        exportFormatToRename = "Excel"
                                     }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Export list as JSON") },
                                     onClick = {
                                         showExportMenu = false
-                                        val file = com.chawat.outfit.util.export.ExportManager.exportToJson(context, stores)
-                                        shareExportFile(file, "application/json")
+                                        exportFormatToRename = "JSON"
                                     }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Export list as PDF Table") },
                                     onClick = {
                                         showExportMenu = false
-                                        val file = com.chawat.outfit.util.export.ExportManager.exportListToPdf(context, stores)
-                                        shareExportFile(file, "application/pdf")
+                                        exportFormatToRename = "PDF Table"
                                     }
                                 )
                             }
@@ -120,6 +118,34 @@ fun HomeScreen(
                         }
                     }
                 )
+                
+                if (exportFormatToRename != null) {
+                    com.chawat.outfit.ui.components.ExportRenameDialog(
+                        format = exportFormatToRename!!,
+                        onConfirm = { customName ->
+                            val file = when(exportFormatToRename) {
+                                "CSV" -> com.chawat.outfit.util.export.ExportManager.exportToCsv(context, stores, customName)
+                                "Excel" -> com.chawat.outfit.util.export.ExportManager.exportToExcel(context, stores, customName)
+                                "JSON" -> com.chawat.outfit.util.export.ExportManager.exportToJson(context, stores, customName)
+                                "PDF Table" -> com.chawat.outfit.util.export.ExportManager.exportListToPdf(context, stores, customName)
+                                else -> null
+                            }
+                            file?.let {
+                                val mime = when(exportFormatToRename) {
+                                    "CSV" -> "text/csv"
+                                    "Excel" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                    "JSON" -> "application/json"
+                                    "PDF Table" -> "application/pdf"
+                                    else -> "*/*"
+                                }
+                                shareExportFile(it, mime)
+                            }
+                            exportFormatToRename = null
+                        },
+                        onDismiss = { exportFormatToRename = null }
+                    )
+                }
+                
                 // Search Bar
                 OutlinedTextField(
                     value = searchQuery,

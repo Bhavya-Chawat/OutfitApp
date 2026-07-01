@@ -26,8 +26,9 @@ object ExportManager {
 
     private fun getTimestamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
 
-    fun exportToCsv(context: Context, stores: List<StoreWithContacts>): File {
-        val file = File(getExportDir(context), "outfit_export_${getTimestamp()}.csv")
+    fun exportToCsv(context: Context, stores: List<StoreWithContacts>, customFileName: String? = null): File {
+        val fileName = customFileName?.let { if (it.endsWith(".csv")) it else "$it.csv" } ?: "outfit_export_${getTimestamp()}.csv"
+        val file = File(getExportDir(context), fileName)
         val builder = java.lang.StringBuilder()
         
         // Header
@@ -68,8 +69,9 @@ object ExportManager {
         return escaped
     }
 
-    fun exportToExcel(context: Context, stores: List<StoreWithContacts>): File {
-        val file = File(getExportDir(context), "outfit_export_${getTimestamp()}.xlsx")
+    fun exportToExcel(context: Context, stores: List<StoreWithContacts>, customFileName: String? = null): File {
+        val fileName = customFileName?.let { if (it.endsWith(".xlsx")) it else "$it.xlsx" } ?: "outfit_export_${getTimestamp()}.xlsx"
+        val file = File(getExportDir(context), fileName)
         FileOutputStream(file).use { os ->
             val wb = Workbook(os, "OutfitApp", "1.0")
             val ws = wb.newWorksheet("Stores")
@@ -106,8 +108,9 @@ object ExportManager {
         return file
     }
 
-    fun exportToJson(context: Context, stores: List<StoreWithContacts>): File {
-        val file = File(getExportDir(context), "outfit_export_${getTimestamp()}.json")
+    fun exportToJson(context: Context, stores: List<StoreWithContacts>, customFileName: String? = null): File {
+        val fileName = customFileName?.let { if (it.endsWith(".json")) it else "$it.json" } ?: "outfit_export_${getTimestamp()}.json"
+        val file = File(getExportDir(context), fileName)
         // Normally we'd serialize StoreWithContacts directly, but let's use a custom lightweight map 
         // to avoid serialization issues with Room entity annotations
         
@@ -169,11 +172,12 @@ object ExportManager {
         return file
     }
 
-    fun exportToPdf(context: Context, storeData: StoreWithContacts): File {
+    fun exportToPdf(context: Context, storeData: StoreWithContacts, customFileName: String? = null): File {
         val store = storeData.store
         val contacts = storeData.contacts
         
-        val file = File(getExportDir(context), "outfit_${store.shopName.replace(" ", "_")}_${getTimestamp()}.pdf")
+        val fileName = customFileName?.let { if (it.endsWith(".pdf")) it else "$it.pdf" } ?: "outfit_${store.shopName.replace(" ", "_")}_${getTimestamp()}.pdf"
+        val file = File(getExportDir(context), fileName)
         val document = PdfDocument()
         
         val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
@@ -265,8 +269,9 @@ object ExportManager {
         return file
     }
 
-    fun exportListToPdf(context: Context, stores: List<StoreWithContacts>): File {
-        val file = File(getExportDir(context), "outfit_list_export_${getTimestamp()}.pdf")
+    fun exportListToPdf(context: Context, stores: List<StoreWithContacts>, customFileName: String? = null): File {
+        val fileName = customFileName?.let { if (it.endsWith(".pdf")) it else "$it.pdf" } ?: "outfit_list_export_${getTimestamp()}.pdf"
+        val file = File(getExportDir(context), fileName)
         val document = PdfDocument()
         
         // A4 Landscape: 842 x 595
