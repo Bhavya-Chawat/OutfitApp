@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Background Circle -->
+    <path
+        android:fillColor="#FFFAF3"
+        android:pathData="M54,54m-54,0a54,54 0,1 1,108 0a54,54 0,1 1,-108 0" />
+
+    <!-- Tag Icon -->
+    <path
+        android:fillColor="#F62440"
+        android:pathData="M65.4,32L42.6,32c-3.1,0 -5.6,2.5 -5.6,5.6l0,21.8l17,17l17,-17l0,-21.8C71,34.5 68.5,32 65.4,32zM54,44c-2.2,0 -4,-1.8 -4,-4s1.8,-4 4,-4s4,1.8 4,4S56.2,44 54,44z" />
+</vector>

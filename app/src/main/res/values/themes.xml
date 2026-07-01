@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.OutfitApp" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Splash Screen Theme -->
+    <style name="Theme.OutfitApp.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FFFAF3</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.OutfitApp</item>
+    </style>
+</resources>
